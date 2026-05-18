@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Supermarket Incremental</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.164.1/build/three.module.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main id="game">
+      <canvas id="game-canvas" aria-label="3D supermarket incremental game"></canvas>
+
+      <header id="topHUD" class="persistent-hud" aria-label="Store status">
+        <div class="hud-item" id="moneyHUD">💰 $0</div>
+        <div class="hud-item" id="timeHUD">🕒 Day 1 - 08:00</div>
+        <div class="hud-item" id="levelHUD">⭐ Level 1</div>
+        <div class="hud-item" id="queueHUD">👥 Queue: 0</div>
+      </header>
+
+      <section id="hud" class="ui-shell management-hidden" data-active-panel="store" aria-label="Supermarket controls">
+        <section id="main-menu" class="main-menu" aria-label="Main menu">
+          <div class="menu-card">
+            <p class="label">Supermarket Simulator</p>
+            <h1>Supreme Shopping Tycoon</h1>
+            <div class="menu-actions">
+              <button id="menu-play" type="button">Play</button>
+              <button id="menu-continue" type="button">Continue</button>
+              <button id="menu-settings" type="button">Settings</button>
+            </div>
+            <p class="menu-setting">Camera Mode: Manual RMB</p>
+          </div>
+        </section>
+
+        <header class="top-bar">
+          <div class="stat-card primary">
+            <p class="label">Money</p>
+            <strong id="money">$0</strong>
+          </div>
+          <div class="stat-card">
+            <p class="label">Day / Time</p>
+            <strong id="day-time">Day 1 · 08:00</strong>
+          </div>
+          <div class="stat-card">
+            <p class="label">Store Level</p>
+            <strong id="store-level">1</strong>
+          </div>
+          <div class="stat-card">
+            <p class="label">Queue</p>
+            <strong id="queue">0</strong>
+          </div>
+        </header>
+
+        <section id="management-nav" class="management-nav" aria-label="Management menu">
+          <div>
+            <p class="label">Management</p>
+            <strong>Store Console</strong>
+          </div>
+          <nav class="management-tabs" aria-label="Management sections">
+            <button type="button" data-management-panel="store">🏪 Store</button>
+            <button type="button" data-management-panel="staff">👥 Staff</button>
+            <button type="button" data-management-panel="build">🔨 Build</button>
+            <button type="button" data-management-panel="shop">🛒 Shop</button>
+          </nav>
+          <button id="management-close" type="button" aria-label="Close management menu">Close</button>
+        </section>
+
+        <aside class="side-panel left-panel">
+          <div class="panel-heading">
+            <div class="panel-title-row">
+              <h1>Store Management</h1>
+              <button class="panel-collapse-all" type="button" data-collapse-group="store">Collapse All</button>
+            </div>
+            <p id="message">Loading...</p>
+          </div>
+
+          <section class="panel-section collapsible-section" data-section-id="pricing" data-section-group="store">
+            <button class="collapsible-header" type="button" data-section-toggle="pricing">
+              <span class="section-arrow">▼</span>
+              <h2>Pricing</h2>
+              <span id="price">$12 · x1.00</span>
+            </button>
+            <div class="section-body">
+              <div class="section-body-inner">
+                <div id="pricing-list" class="product-list"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-section collapsible-section" data-section-id="inventory" data-section-group="store">
+            <button class="collapsible-header" type="button" data-section-toggle="inventory">
+              <span class="section-arrow">▼</span>
+              <h2>Inventory</h2>
+              <span id="inventory-status">0 boxes</span>
+            </button>
+            <div class="section-body">
+              <div class="section-body-inner">
+                <div id="inventory-list" class="product-list"></div>
+                <p class="mini-copy">WASD · E · TAB</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-section collapsible-section" data-section-id="shelves" data-section-group="store">
+            <button class="collapsible-header" type="button" data-section-toggle="shelves">
+              <span class="section-arrow">▼</span>
+              <h2>Shelves</h2>
+              <span id="stock">0/0</span>
+            </button>
+            <div class="section-body">
+              <div class="section-body-inner">
+                <div id="shelf-list" class="shelf-list"></div>
+              </div>
+            </div>
+          </section>
+        </aside>
+
+        <aside class="side-panel right-panel">
+          <div class="panel-heading">
+            <div class="panel-title-row">
+              <h1>Staff Management</h1>
+              <button class="panel-collapse-all" type="button" data-collapse-group="staff">Collapse All</button>
+            </div>
+            <p id="staff-summary">No staff hired.</p>
+          </div>
+          <section class="panel-section collapsible-section" data-section-id="staff_cashier" data-section-group="staff">
+            <button class="collapsible-header" type="button" data-section-toggle="staff_cashier">
+              <span class="section-arrow">▼</span>
+              <h2>Cashier</h2>
+              <span id="cashier-status">Not hired</span>
+            </button>
+            <div class="section-body">
+              <div class="section-body-inner">
+                <button id="hire-cashier" type="button" data-tooltip="Automates customer checkout.">Hire Cashier</button>
+                <div class="staff-status">
+                  <span>Cashier</span>
+                  <strong id="cashier-status-detail">Not hired</strong>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-section collapsible-section" data-section-id="staff_restocker" data-section-group="staff">
+            <button class="collapsible-header" type="button" data-section-toggle="staff_restocker">
+              <span class="section-arrow">▼</span>
+              <h2>Restocker</h2>
+              <span id="restocker-status">Not hired</span>
+            </button>
+            <div class="section-body">
+              <div class="section-body-inner">
+                <button id="hire-restocker" type="button" data-tooltip="Automatically carries boxes to low shelves.">Hire Restocker</button>
+                <div class="staff-status">
+                  <span>Restocker</span>
+                  <strong id="restocker-status-detail">Not hired</strong>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <button id="upgrade-speed" type="button" data-tooltip="Customers walk faster through the store.">Faster Customers</button>
+            <button id="expand-store" type="button" data-tooltip="Raises customer capacity and store level.">Expand Store</button>
+          </section>
+        </aside>
+
+        <aside id="build-panel" class="side-panel build-panel" hidden>
+          <div class="panel-heading">
+            <div class="panel-title-row">
+              <h1>Build Mode</h1>
+              <button id="build-exit" type="button">Exit</button>
+            </div>
+            <p id="build-status">B toggles build mode. Q/E rotate. G toggles snap.</p>
+            <div class="button-grid two build-toolbar">
+              <button id="build-snap-toggle" type="button">Grid Snap</button>
+              <button id="build-grid-toggle" type="button">Show Grid</button>
+            </div>
+          </div>
+          <section id="build-place" class="build-edit" hidden>
+            <div>
+              <p class="label">Placement</p>
+              <strong id="build-place-name">Item</strong>
+            </div>
+            <div class="button-grid two">
+              <button id="build-confirm" type="button">Confirm</button>
+              <button id="build-cancel" type="button">Cancel</button>
+            </div>
+          </section>
+          <section id="build-edit" class="build-edit" hidden>
+            <div>
+              <p class="label">Selected</p>
+              <strong id="build-selected-name">Object</strong>
+            </div>
+            <div class="button-grid three">
+              <button id="build-move" type="button">Move</button>
+              <button id="build-rotate" type="button">Rotate</button>
+              <button id="build-delete" type="button">Delete</button>
+            </div>
+          </section>
+          <div id="build-tabs" class="build-tabs"></div>
+          <div id="build-list" class="build-list"></div>
+        </aside>
+
+        <footer class="bottom-bar">
+          <button id="toggle-store" type="button" data-tooltip="Pause or resume new customer arrivals.">Close Store</button>
+          <div class="purchase-preview">
+            <img id="preview-icon" alt="" />
+            <div>
+              <strong id="preview-name">Milk Box</strong>
+              <span id="preview-details">20 items · Cost $100 · Profit $60</span>
+            </div>
+          </div>
+          <button id="buy-box" type="button" data-tooltip="Spawn the selected product box in the loading area.">Buy Preview Box</button>
+          <button id="quick-restock" type="button" data-tooltip="Instantly fills the lowest-stock shelf for a fee.">Quick Restock</button>
+          <button id="save-button" type="button">Save</button>
+          <button id="reset-button" type="button">Reset</button>
+        </footer>
+
+        <div id="notifications" class="notifications" aria-live="polite"></div>
+
+        <section id="tutorial-card" class="tutorial-card" hidden aria-label="Tutorial">
+          <p class="label">Tutorial</p>
+          <h2 id="tutorial-text">Move around the store with WASD.</h2>
+          <div class="tutorial-actions">
+            <button id="tutorial-next" type="button">Next</button>
+            <button id="tutorial-skip" type="button">Skip Tutorial</button>
+          </div>
+        </section>
+
+        <div id="context-prompt" class="context-prompt" hidden aria-live="polite"></div>
+
+        <section id="cashier-screen" class="cashier-screen" hidden aria-label="Cashier register">
+          <div class="pos-panel">
+            <header class="pos-header">
+              <div>
+                <p class="label">Register</p>
+                <strong>Checkout</strong>
+              </div>
+            <div>
+              <p class="label">Combo</p>
+              <strong id="cashier-combo">x0</strong>
+            </div>
+            </header>
+            <div class="cashier-timer" data-state="safe">
+              <div>
+                <span>Time Left</span>
+                <strong id="cashier-time">0.0s</strong>
+              </div>
+              <div class="timer-track"><span id="cashier-time-bar"></span></div>
+            </div>
+            <div id="cashier-items" class="cashier-items"></div>
+            <div class="pos-totals">
+              <div><span>Total</span><strong id="cashier-total">$0</strong></div>
+              <div><span>Payment</span><strong id="cashier-payment">$0</strong></div>
+              <div><span>Change</span><strong id="cashier-input">$0</strong></div>
+            </div>
+            <p id="cashier-feedback" class="cashier-feedback">Enter the correct change.</p>
+            <div id="cashier-keypad" class="cashier-keypad">
+              <button type="button" data-key="7">7</button>
+              <button type="button" data-key="8">8</button>
+              <button type="button" data-key="9">9</button>
+              <button type="button" data-key="4">4</button>
+              <button type="button" data-key="5">5</button>
+              <button type="button" data-key="6">6</button>
+              <button type="button" data-key="1">1</button>
+              <button type="button" data-key="2">2</button>
+              <button type="button" data-key="3">3</button>
+              <button type="button" data-key="C">C</button>
+              <button type="button" data-key="0">0</button>
+              <button type="button" data-key=".">.</button>
+              <button class="enter" type="button" data-key="ENTER">Enter</button>
+            </div>
+            <button id="cashier-exit" type="button">Exit Register</button>
+          </div>
+        </section>
+
+        <section id="stocking-screen" class="stocking-screen" hidden aria-label="Stocking shelf">
+          <div class="stocking-panel">
+            <img id="stocking-icon" alt="" />
+            <div>
+              <p class="label">Stocking</p>
+              <strong id="stocking-title">Shelf</strong>
+              <span id="stocking-shelf">Shelf 0/0</span>
+              <span id="stocking-box">Box 0 left</span>
+              <small id="stocking-feedback">Press E to place one item.</small>
+            </div>
+            <div id="stocking-slots" class="stocking-slots" aria-label="Shelf slots"></div>
+            <button id="stocking-exit" type="button">Exit</button>
+          </div>
+        </section>
+
+        <section id="product-shop" class="product-shop" hidden aria-label="Product shop">
+          <div class="product-shop-panel">
+            <header class="shop-header">
+              <div>
+                <p class="label">Product Shop</p>
+                <strong>Buy Delivery Boxes</strong>
+              </div>
+              <button id="product-shop-close" type="button">Close</button>
+            </header>
+            <div id="product-shop-list" class="product-shop-list"></div>
+          </div>
+        </section>
+
+        <aside id="guide-panel" class="guide-panel" aria-label="Quick guide">
+          <button id="guide-toggle" type="button" aria-label="Hide guide">Hide</button>
+          <p><kbd>WASD</kbd><span>🚶</span></p>
+          <p><kbd>RMB</kbd><span>👁</span></p>
+          <p><kbd>E</kbd><span>📦 / 🧾</span></p>
+          <p><kbd>TAB</kbd><span>🧾</span></p>
+          <p><kbd>P</kbd><span>🛒</span></p>
+        </aside>
+      </section>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
